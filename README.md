@@ -46,7 +46,7 @@ ELI5: imagine a study group where everyone reviews slightly different material i
 
 ### QK-Clip: a governor so the engine doesn't blow up
 
-Push Muon to a **trillion parameters** and a new problem appears: the **attention logits explode**. The max logit (the raw `query · key` score before softmax) blows up — the K2 report describes it rocketing past ~1,000 versus a healthy range under ~100 — and training diverges.
+Scale Muon up and a new problem appears: the **attention logits explode**. The max logit (the raw `query · key` score before softmax) blows up — the K2 report already sees it rocket past **~1,000 at mid-scale** (and it only worsens with size), so training destabilizes. (That **~100** isn't an observed "healthy range" — it's the ceiling **τ** that QK-Clip pins the max logit under.)
 
 **QK-Clip** is the governor. Each step, for every attention head, it checks the max logit; if a head is running too hot, it **scales that head's query and key projections down** to cap the score in a safe range.
 
@@ -170,7 +170,7 @@ flowchart TD
     end
 ```
 
-Doing this for *every* layer would be expensive, so **Block Attention Residual** groups layers into blocks: plain residuals *inside* a block, attention-residual *between* blocks. In early ablation results they report roughly **+24% token efficiency** (50T good tokens doing the work of ~62T) plus lower validation loss and gains on GPQA / math / HumanEval — preliminary, single-lab, and not yet in a full report.
+Doing this for *every* layer would be expensive, so **Block Attention Residual** groups layers into blocks: plain residuals *inside* a block, attention-residual *between* blocks. They report a **1.25× compute-equivalent advantage** (about **+25% token efficiency** — 50T good tokens doing the work of ~62.5T), validated on a Kimi Linear 48B MoE with under 4% training overhead and under 2% inference latency, plus lower validation loss and gains on GPQA / math / HumanEval. Single-lab and not independently reproduced — but now written up in a standalone report ([arXiv:2603.15031](https://arxiv.org/abs/2603.15031), [MoonshotAI/Attention-Residuals](https://github.com/MoonshotAI/Attention-Residuals)).
 
 ---
 
@@ -179,18 +179,18 @@ Doing this for *every* layer would be expensive, so **Block Attention Residual**
 I don't train frontier models — I build products on top of them. Here's what this playbook changes for me:
 
 - **Open frontier models are catching up for structural reasons, not hype.** Optimizer (MuonClip) × attention (Kimi Linear) × depth (Attention Residual) × agent swarms are **multiplicative** gains. When the pieces compound, "open is a generation behind" stops being safe to assume — which changes what I'm willing to *build on*.
-- **Efficiency = capability, so watch efficiency claims like capability claims.** "2× token efficiency" or "+24%" aren't infra footnotes; against a finite-data ceiling they're raw intelligence. A model's *efficiency* story now tells me something about its *ceiling*.
+- **Efficiency = capability, so watch efficiency claims like capability claims.** "2× token efficiency" or "+25%" aren't infra footnotes; against a finite-data ceiling they're raw intelligence. A model's *efficiency* story now tells me something about its *ceiling*.
 - **Long context + agent swarms are the substrate for agentic apps.** The stuff I actually build — long-running agents, whole-codebase reasoning, parallel research — is precisely what Kimi Linear (cheap million-token context) and trained swarms (parallel sub-agents) exist to enable. This is the engine room under "agentic AI."
 - **The meta-lesson is the best part: rigor beats cleverness now.** They went back and *beat* three "settled" primitives — Adam (2014), full attention, residuals (2015) — not with a flash of genius but because the modern **scaling ladder + benchmark suite** lets you test a bold idea at real scale and *know* if it worked. That's the mindset I want: don't trust a clever idea, run it at scale and measure. It's the same instinct behind the [adversarial accuracy reviews](https://github.com/wilsonwu-ai/inference-engineering) I run on my own notes before publishing.
 
-Honest caveat: several headline numbers here (2× efficiency, +24%, "first to beat full attention") are the team's own reported results, not something I've independently reproduced — read them as strong claims from a strong lab, not settled fact.
+Honest caveat: several headline numbers here (2× efficiency, +25%, "first to beat full attention") are the team's own reported results, not something I've independently reproduced — read them as strong claims from a strong lab, not settled fact.
 
 ---
 
 ## Credits & further reading
 
 - **Prompt:** a public talk from the **Kimi / Moonshot AI** team (shared transcript).
-- **Their work** ([github.com/MoonshotAI](https://github.com/MoonshotAI)): Muon-at-scale (Moonlight) · Kimi K2 report (MuonClip) · Kimi Linear · Kimi K2.5 · Attention Residual.
+- **Their work** ([github.com/MoonshotAI](https://github.com/MoonshotAI)): Muon-at-scale (Moonlight) · Kimi K2 report (MuonClip) · Kimi Linear · Kimi K2.5 · Attention Residual ([arXiv:2603.15031](https://arxiv.org/abs/2603.15031)).
 - **Foundations referenced:** Kaplan et al. (scaling laws) · Muon (Keller Jordan) · Gated DeltaNet · ResNet (He et al., 2015).
 
 *ELI5 by [Wilson Wu](https://www.linkedin.com/in/wilson1wu/) — operator learning to build with AI. [github.com/wilsonwu-ai](https://github.com/wilsonwu-ai). Explanations are mine and grounded in the cited work; benchmark figures are the original authors'. Licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).*
